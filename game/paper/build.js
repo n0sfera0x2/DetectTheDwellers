@@ -42,7 +42,7 @@ const rules = `<section class="page rules">
 </div>
 <div>
 <h2>Baseline it</h2>
-<p><b>Baseline it (optional).</b> When an alarm flips or comes back, add the dice on its <b>Baseline it</b> strip (+1 for a comeback; <b>Full, 3–4 players:</b> +1 per player past 2) and take out every die. <b>Draw</b>: draw one more item after the fight, and the alarm leaves the game. Any other strip: slide the alarm under an agent so only the strip shows, and the agent keeps it for the shift (<b>Overclock</b>: use its Overclocked line). <b>One</b> alarm per agent. If that agent is discarded, the alarm goes back on the row. No agent yet? Set it aside until someone draws one.</p>
+<p><b>Baseline it (optional).</b> When an alarm flips or comes back, roll its <b>Baseline it</b> dice too (+1 for a comeback; <b>Full, 3–4 players:</b> +1 per player past 2) and take out every die. <b>Draw</b>: draw one more item after the fight, then the alarm leaves the game. Any other strip: slide the alarm under an agent so only the strip shows, and the agent keeps it for the shift (<b>Overclock</b>: use its Overclocked line). <b>One</b> alarm per agent. If that agent is discarded, the alarm goes back on the row. No agent yet? Set it aside until someone draws one.</p>
 <h2>A fight round</h2>
 <ol>
 <li><b>Row.</b> From the second round on, roll the row first.</li>

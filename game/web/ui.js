@@ -572,7 +572,7 @@ ${roundCtl}</div>`;
     ['boss', G => G.bossOut && G.phase === 'roll', () => '<b>The boss:</b> beat it and you survive the night. Agent dice can’t hit it.'],
     ['fight', G => G.phase === 'roll' && G.round < 1, () => '<b>Threat dice</b> sit under each alarm. Take them all out to beat it; whatever’s left hits back at round end.'],
     ['multi', G => fighting(G) && G.play.filter(m => E.left(m)).length > 1, () => '<b>Multi-alarm fight:</b> every alarm still up hits back. Beat the biggest hitter first.'],
-    ['base', G => G.phase === 'roll' && G.round < 1 && G.play.some(m => E.canBaseline(G, m)), () => '<b>Baseline</b> is optional and harder: beat the extra dice too for a reward. Most alarms draw you an item and leave the game; the rest tuck under an agent for good.'],
+    ['base', G => G.phase === 'roll' && G.round < 1 && G.play.some(m => E.canBaseline(G, m)), () => '<b>Baseline</b> is optional and harder: roll extra threat dice and beat them too for a reward. Most alarms draw you an item and leave the game; the rest tuck under an agent for good.'],
     ['assign', G => G.phase === 'assign', () => '<b>Each die</b> takes out one threat die showing <b>exactly</b> its number.'],
     ['double', G => G.phase === 'assign' && G.dice.some(x => !x.used && x.dbl), () => '<b>A double</b> (the ×2 die) counts as two dice, or guards you from this round’s hits.'],
     ['reroll', G => G.phase === 'assign' && G.dice.some(x => E.canReroll(G, x) && !E.targets(G, x.i).hits.length), () => '<b>Stuck die?</b> Once a round you may take 1 damage to reroll one.'],
@@ -637,7 +637,7 @@ ${roundCtl}</div>`;
     const enter = FX && FX.enter.has(m.uid), ko = FX && FX.ko.has(m.uid), struck = FX && [...FX.struck].some(k => k.startsWith(m.uid + '-'));
     const stamp = down ? `<span class="tb-st beat${ko ? ' new' : ''}">Down</span>` : m.based ? '<span class="tb-st base">Baselining</span>' : m.back ? `<span class="tb-st back${enter ? ' new' : ''}">${m.back > 1 ? `Back ×${m.back}` : 'Came back'}</span>` : '';
     const hit = down ? 'Beaten · back on the row at round end' : inc ? (inc.to.length ? `<span class="hot">Hits <b class="num">${inc.dmg}</b> → ${inc.to.map(k => esc(SHORT[G.team[k]])).join(', ')}</span>` : '<span class="safe">Blocked</span>') : `Hits for <b class="num">${dmg}</b>`;
-    const base = !down && E.canBaseline(G, m) ? `<button class="btn s cy" type="button" data-a="baseline" data-u="${m.uid}" data-k="base${m.uid}" aria-label="Baseline ${esc(m.name)}: set ${E.baseCost(G, m)} more dice">Baseline +${E.baseCost(G, m)} <kbd>B</kbd></button>` : '';
+    const base = !down && E.canBaseline(G, m) ? `<button class="btn s cy" type="button" data-a="baseline" data-u="${m.uid}" data-k="base${m.uid}" aria-label="Baseline ${esc(m.name)}: roll ${E.baseCost(G, m)} more threat dice">Baseline +${E.baseCost(G, m)} <kbd>B</kbd></button>` : '';
     const cls = ['tb-al', m.boss ? 'boss' : '', down ? 'down' : '', ko ? 'ko' : '', enter ? 'flipin' : '', struck && !ko ? 'struck' : '', m.back && !down ? 'back' : ''].filter(Boolean).join(' ');
     return `<article class="${cls}" data-uid="${m.uid}" aria-label="${esc(m.name)}"><div class="tb-alh" data-peek="${cardKey(m)}" tabindex="0"><span class="tb-art" aria-hidden="true">${slice(artOf(m))}</span>
       <span class="tb-alt"><b class="nm">${esc(m.name)}</b><span class="tb-kw"><b>${esc(KWN(m))}.</b> ${esc(KWT(m))}</span></span><span class="tb-dmg"><span>Damage</span><b class="num">${dmg}</b></span></div>${stamp}
@@ -674,7 +674,7 @@ ${roundCtl}</div>`;
     const foes = G.play.map(m => { const down = !E.left(m);
       return `<div class="adv-foe tb-al${m.boss ? ' boss' : ''}${down ? ' down' : ''}" data-uid="${m.uid}"><span class="adv-spr" data-peek="${cardKey(m)}" tabindex="0" style="--s:${m.boss ? 150 : 96}px">${artOf(m)}</span>
         <div class="adv-plate"><div class="adv-ph"><b class="adv-nm">${esc(m.name)}</b><span class="adv-dmg" title="Damage ${E.dmgOf(G, m)}" aria-label="Damage ${E.dmgOf(G, m)}">${E.dmgOf(G, m)}</span>${m.back && !down ? `<i class="adv-back">${m.back > 1 ? 'Back ×' + m.back : 'Back'}</i>` : ''}${down ? '<i class="adv-back down">Down</i>' : ''}</div><span class="adv-kw" title="${esc(KWT(m))}">${esc(KWN(m))}</span>${vThreat(m)}</div></div>`; }).join('');
-    const bases = G.play.filter(m => E.left(m) && E.canBaseline(G, m)).map(m => `<button class="btn s cy" type="button" data-a="baseline" data-u="${m.uid}" data-k="base${m.uid}" aria-label="Baseline ${esc(m.name)}: set ${E.baseCost(G, m)} more dice">Baseline ${esc(m.name)} +${E.baseCost(G, m)} <kbd>B</kbd></button>`).join('');
+    const bases = G.play.filter(m => E.left(m) && E.canBaseline(G, m)).map(m => `<button class="btn s cy" type="button" data-a="baseline" data-u="${m.uid}" data-k="base${m.uid}" aria-label="Baseline ${esc(m.name)}: roll ${E.baseCost(G, m)} more threat dice">Baseline ${esc(m.name)} +${E.baseCost(G, m)} <kbd>B</kbd></button>`).join('');
     const aloud = vAloud().replace('class="t-aloud"', 'class="t-aloud adv-omen"');
     return `<div class="tb adv ph-${G.phase}${E.MODES[G.mode].bossRow ? '' : ' quick'}">${vBar()}${vRowStrip()}${aloud}
       <section class="adv-field${G.bossOut ? ' boss' : ''}" aria-label="The fight"><div class="adv-crew" style="--n:${G.n}">${crew}</div><div class="adv-foes">${foes}</div></section>

@@ -284,9 +284,9 @@
   function baseline(G, uid) {
     const m = findMob(G, uid); if (!m) fail('That alarm isn’t in the fight.');
     if (!canBaseline(G, m)) fail(G.round > 0 || G.phase !== 'roll' ? 'Baseline it before the first roll.' : m.based ? 'It is already being baselined.' : 'Only the alarm just flipped can be baselined.');
-    const v = CARDS.baseDie(m.id), k = baseCost(G, m);
-    for (let i = 0; i < k; i++) { m.slots.push(v); m.off.push(false); } m.hits += k; m.based = k; G.stats.baselines = (G.stats.baselines || 0) + 1;
-    say(G, `${nameOf(G.team[G.point])} baselines ${m.name}: ${k} more dice, all ${v}s. ${CARDS.traitName(m.id) === 'Draw' ? 'Beat it with them and the crew draws an item.' : 'Beat it with them and the agents learn it.'}`, 'mob');
+    const k = baseCost(G, m), v = []; // the Baseline dice are rolled (2026-12-03), like the crew's extra dice
+    for (let i = 0; i < k; i++) { v.push(1 + d6(G)); m.slots.push(v[i]); m.off.push(false); } m.hits += k; m.based = k; G.stats.baselines = (G.stats.baselines || 0) + 1;
+    say(G, `${nameOf(G.team[G.point])} baselines ${m.name}: ${k} more dice, rolled: ${v.join(', ')}. ${CARDS.traitName(m.id) === 'Draw' ? 'Beat it with them and the crew draws an item.' : 'Beat it with them and the agents learn it.'}`, 'mob');
     return G;
   }
   // After a won fight, each baselined alarm tucks under an agent someone holds, the crew's choice (phase 'tuck').

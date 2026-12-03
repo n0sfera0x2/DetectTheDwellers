@@ -613,8 +613,10 @@ test('Pager Storm (2026-11-21): the mute die is rolled, so it lands on more than
   const seen = new Set(); for (let s = 1; s <= 40; s++) { const M = atSit(['ENG', 'SOA'], 'pager', { seed: s }), m = M.feed[0]; E.resolveSit(M, 'mute'); M.row = []; E.flip(M); seen.add(m.slots.at(-1)); }
   assert.ok(seen.size >= 3, `faces seen: ${[...seen]}`);
 });
-test('Baseline dice never show a 6 (2026-11-21): capped at 5 for an alarm whose main number is 1', () => {
-  for (const id of Object.keys(CARDS.BASE)) { const v = CARDS.baseDie(id), main = CARDS.numbersFor(id, 1)[0]; assert.ok(v >= 1 && v <= 5, `${id}: ${v}`); assert.equal(v, Math.min(5, 7 - main), id); }
+test('Baseline dice are rolled (2026-12-03): the card prints dice to roll, never a face; they land on more than one face across seeds', () => {
+  const seen = new Set(); for (let s = 1; s <= 40; s++) { const { G, m } = flipBaselinable(['HUN', 'RES'], false, s); E.baseline(G, m.uid); m.slots.slice(-2).forEach(v => { assert.ok(v >= 1 && v <= 6); seen.add(v); }); }
+  assert.ok(seen.size >= 4, `faces seen: ${[...seen]}`);
+  for (const id of Object.keys(CARDS.BASE)) { const h = CARDS.mobCard(D.mobs.find(x => x.id === id)), band = h.slice(h.indexOf('class="base"')); assert.equal((band.match(/aria-label="a rolled die"/g) || []).length, CARDS.BASE_N, id); assert.ok(!/aria-label="\d"/.test(band), `${id}: no printed face on the Baseline strip`); }
 });
 test('Dark Web Chatter: dig in with 1–4 dice; a 6 draws 2 items, no 6 costs on point 1 HP a die', () => {
   const G = atSit(['ENG', 'SOA'], 'chatter', { point: 1, dice: [3, 6] }), n = kits(G);
@@ -776,8 +778,8 @@ test('Exfil (in place of Evasive): still up at round end, the crew discards an i
   const N = fight(['HUN', 'ENG'], ['druid'], {}); N.hp = [20, 20]; N.max = 20; E.endRound(N); assert.equal(N.phase, 'roll');
 });
 // A fresh game whose first flipped alarm has a Baseline line (all 15 do since 2026-11-04).
-function flipBaselinable(team, draw = false) { // draw: a Draw band (it doesn't tuck); else a band that tucks
-  for (let seed = 1; ; seed++) { const G = newG({ team, seed }); E.flip(G); const m = G.play.find(x => x.uid === G.flipped); if (CARDS.BASE[m.id] && (draw ? CARDS.traitName(m.id) === 'Draw' : CARDS.traitName(m.id) !== 'Draw')) return { G, m, seed }; }
+function flipBaselinable(team, draw = false, from = 1) { // draw: a Draw band (it doesn't tuck); else a band that tucks
+  for (let seed = from; ; seed++) { const G = newG({ team, seed }); E.flip(G); const m = G.play.find(x => x.uid === G.flipped); if (CARDS.BASE[m.id] && (draw ? CARDS.traitName(m.id) === 'Draw' : CARDS.traitName(m.id) !== 'Draw')) return { G, m, seed }; }
 }
 test('baseline it: all 15 alarms carry a band (since 2026-11-04), one each, 5 in all: nine Draw, three Overclock (2026-11-26)', () => {
   assert.deepEqual(Object.keys(CARDS.BASE).sort(), CARDS.mobs().map(m => m.id).sort()); assert.equal(CARDS.BASE_N, 2);
@@ -802,8 +804,8 @@ test('Locked (2026-11-19): Exfil can’t take its agent', () => {
 });
 test('baseline it: two more dice before the first roll, on a fresh flip only; beaten, it tucks under an agent someone holds', () => {
   const { G, m, seed } = flipBaselinable(['HUN', 'RES']);
-  assert.ok(E.canBaseline(G, m)); const n = m.slots.length, v = CARDS.baseDie(m.id);
-  E.baseline(G, m.uid); assert.equal(m.slots.length, n + 2); assert.deepEqual(m.slots.slice(-2), [v, v]); assert.equal(m.hits, n + 2);
+  assert.ok(E.canBaseline(G, m)); const n = m.slots.length;
+  E.baseline(G, m.uid); assert.equal(m.slots.length, n + 2); assert.ok(m.slots.slice(-2).every(v => v >= 1 && v <= 6), 'two rolled dice'); assert.equal(m.hits, n + 2);
   throwsRule(() => E.baseline(G, m.uid), /already/);
   // Beat it: every die off, end the round, then tuck under the Responder's agent.
   G.phase = 'assign'; G.round = 1; G.dice = []; G.undo = []; G.play = [m]; m.off = m.off.map(() => true);

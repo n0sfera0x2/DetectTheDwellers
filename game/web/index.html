@@ -1039,28 +1039,29 @@ window.CD_MUSIC = {"ids":["title","deal","feed","situation","story","fight","fig
     imp: 'Overclock: its agent’s Overclocked line applies.',
     druid: 'Hardened: its agent keeps working against the Rogue AI.',
     specter: 'Locked: Exfil can’t take its agent.',
-    wyrmling: 'Draw: it doesn’t tuck. Draw an item; it leaves the game.',
-    mimic: 'Draw: it doesn’t tuck. Draw an item; it leaves the game.',
+    wyrmling: 'Draw: draw an item, then this alarm leaves the game.',
+    mimic: 'Draw: draw an item, then this alarm leaves the game.',
     leech: 'Siphon: its agent takes no item slot.',
     bat: 'Overclock: its agent’s Overclocked line applies.',
     wraith: 'Overclock: its agent’s Overclocked line applies.',
     // Since 2026-11-04 every alarm has a line (sim.js MORE).
-    mailer: 'Draw: it doesn’t tuck. Draw an item; it leaves the game.',
-    hydra: 'Draw: it doesn’t tuck. Draw an item; it leaves the game.',
-    vibe: 'Draw: it doesn’t tuck. Draw an item; it leaves the game.',
-    banshee: 'Draw: it doesn’t tuck. Draw an item; it leaves the game.',
-    macro: 'Draw: it doesn’t tuck. Draw an item; it leaves the game.',
-    spray: 'Draw: it doesn’t tuck. Draw an item; it leaves the game.',
-    ogre: 'Draw: it doesn’t tuck. Draw an item; it leaves the game.',
+    mailer: 'Draw: draw an item, then this alarm leaves the game.',
+    hydra: 'Draw: draw an item, then this alarm leaves the game.',
+    vibe: 'Draw: draw an item, then this alarm leaves the game.',
+    banshee: 'Draw: draw an item, then this alarm leaves the game.',
+    macro: 'Draw: draw an item, then this alarm leaves the game.',
+    spray: 'Draw: draw an item, then this alarm leaves the game.',
+    ogre: 'Draw: draw an item, then this alarm leaves the game.',
   };
   const traitName = id => BASE[id] ? BASE[id].split(':')[0] : '';
   // One tucked alarm per agent (2026-11-03; it was two, and two upgraded the agent: that is Overclock now).
   const TUCK_CAP = 1;
-  // Baseline dice show the main number's opposite side, capped at 5 so they never land on 6 (2026-11-21; nobody doubles on a 6).
+  // Baseline dice are rolled when on point baselines (2026-12-03), like the crew's extra dice; the card prints a die to roll.
+  // Until then they showed the main number's opposite side, capped at 5 (2026-11-21): baseDie is that old face, for the sim knob only.
   const BASE_CAP = 5, baseDie = id => Math.min(BASE_CAP, 7 - numbersFor(id, 1)[0]);
   // The tuck band (2026-11-02 review): a fixed-height band on the bottom edge, in the agents' colour. Beaten with its
   // Baseline dice, the card slides under an agent until only this band shows below it; several stack, band under band.
-  const baseLine = m => BASE[m.id] ? `<div class="base"><span class="bh"><b>Baseline it</b>${Array(BASE_N).fill(pip(baseDie(m.id), 14)).join('')}</span><span class="bt">${BASE[m.id].replace(/^([^:]+):/, '<b>$1:</b>')}</span></div>` : '';
+  const baseLine = m => BASE[m.id] ? `<div class="base"><span class="bh"><b>Baseline it</b>${Array(BASE_N).fill(rolled(14)).join('')}</span><span class="bt">${BASE[m.id].replace(/^([^:]+):/, '<b>$1:</b>')}</span></div>` : '';
   function mobCard(m) {
     return `<div class="card mob">${tab}${art(SCENE.mob(m.id))}${hd(m.domain, `back on 2–${rowTop(m.persist[1])}`)}${nmRow(m.name, m.dmg)}
   <div class="kw">${kwIcon({ kw: abilityOf(m) })}<span><b>${kw[abilityOf(m)]}.</b> ${kwText[abilityOf(m)]}</span></div><div class="fl">${m.flavor}</div>
@@ -1513,9 +1514,9 @@ window.CD_MUSIC = {"ids":["title","deal","feed","situation","story","fight","fig
   function baseline(G, uid) {
     const m = findMob(G, uid); if (!m) fail('That alarm isn’t in the fight.');
     if (!canBaseline(G, m)) fail(G.round > 0 || G.phase !== 'roll' ? 'Baseline it before the first roll.' : m.based ? 'It is already being baselined.' : 'Only the alarm just flipped can be baselined.');
-    const v = CARDS.baseDie(m.id), k = baseCost(G, m);
-    for (let i = 0; i < k; i++) { m.slots.push(v); m.off.push(false); } m.hits += k; m.based = k; G.stats.baselines = (G.stats.baselines || 0) + 1;
-    say(G, `${nameOf(G.team[G.point])} baselines ${m.name}: ${k} more dice, all ${v}s. ${CARDS.traitName(m.id) === 'Draw' ? 'Beat it with them and the crew draws an item.' : 'Beat it with them and the agents learn it.'}`, 'mob');
+    const k = baseCost(G, m), v = []; // the Baseline dice are rolled (2026-12-03), like the crew's extra dice
+    for (let i = 0; i < k; i++) { v.push(1 + d6(G)); m.slots.push(v[i]); m.off.push(false); } m.hits += k; m.based = k; G.stats.baselines = (G.stats.baselines || 0) + 1;
+    say(G, `${nameOf(G.team[G.point])} baselines ${m.name}: ${k} more dice, rolled: ${v.join(', ')}. ${CARDS.traitName(m.id) === 'Draw' ? 'Beat it with them and the crew draws an item.' : 'Beat it with them and the agents learn it.'}`, 'mob');
     return G;
   }
   // After a won fight, each baselined alarm tucks under an agent someone holds, the crew's choice (phase 'tuck').
@@ -2579,7 +2580,7 @@ ${roundCtl}</div>`;
     ['boss', G => G.bossOut && G.phase === 'roll', () => '<b>The boss:</b> beat it and you survive the night. Agent dice can’t hit it.'],
     ['fight', G => G.phase === 'roll' && G.round < 1, () => '<b>Threat dice</b> sit under each alarm. Take them all out to beat it; whatever’s left hits back at round end.'],
     ['multi', G => fighting(G) && G.play.filter(m => E.left(m)).length > 1, () => '<b>Multi-alarm fight:</b> every alarm still up hits back. Beat the biggest hitter first.'],
-    ['base', G => G.phase === 'roll' && G.round < 1 && G.play.some(m => E.canBaseline(G, m)), () => '<b>Baseline</b> is optional and harder: beat the extra dice too for a reward. Most alarms draw you an item and leave the game; the rest tuck under an agent for good.'],
+    ['base', G => G.phase === 'roll' && G.round < 1 && G.play.some(m => E.canBaseline(G, m)), () => '<b>Baseline</b> is optional and harder: roll extra threat dice and beat them too for a reward. Most alarms draw you an item and leave the game; the rest tuck under an agent for good.'],
     ['assign', G => G.phase === 'assign', () => '<b>Each die</b> takes out one threat die showing <b>exactly</b> its number.'],
     ['double', G => G.phase === 'assign' && G.dice.some(x => !x.used && x.dbl), () => '<b>A double</b> (the ×2 die) counts as two dice, or guards you from this round’s hits.'],
     ['reroll', G => G.phase === 'assign' && G.dice.some(x => E.canReroll(G, x) && !E.targets(G, x.i).hits.length), () => '<b>Stuck die?</b> Once a round you may take 1 damage to reroll one.'],
@@ -2644,7 +2645,7 @@ ${roundCtl}</div>`;
     const enter = FX && FX.enter.has(m.uid), ko = FX && FX.ko.has(m.uid), struck = FX && [...FX.struck].some(k => k.startsWith(m.uid + '-'));
     const stamp = down ? `<span class="tb-st beat${ko ? ' new' : ''}">Down</span>` : m.based ? '<span class="tb-st base">Baselining</span>' : m.back ? `<span class="tb-st back${enter ? ' new' : ''}">${m.back > 1 ? `Back ×${m.back}` : 'Came back'}</span>` : '';
     const hit = down ? 'Beaten · back on the row at round end' : inc ? (inc.to.length ? `<span class="hot">Hits <b class="num">${inc.dmg}</b> → ${inc.to.map(k => esc(SHORT[G.team[k]])).join(', ')}</span>` : '<span class="safe">Blocked</span>') : `Hits for <b class="num">${dmg}</b>`;
-    const base = !down && E.canBaseline(G, m) ? `<button class="btn s cy" type="button" data-a="baseline" data-u="${m.uid}" data-k="base${m.uid}" aria-label="Baseline ${esc(m.name)}: set ${E.baseCost(G, m)} more dice">Baseline +${E.baseCost(G, m)} <kbd>B</kbd></button>` : '';
+    const base = !down && E.canBaseline(G, m) ? `<button class="btn s cy" type="button" data-a="baseline" data-u="${m.uid}" data-k="base${m.uid}" aria-label="Baseline ${esc(m.name)}: roll ${E.baseCost(G, m)} more threat dice">Baseline +${E.baseCost(G, m)} <kbd>B</kbd></button>` : '';
     const cls = ['tb-al', m.boss ? 'boss' : '', down ? 'down' : '', ko ? 'ko' : '', enter ? 'flipin' : '', struck && !ko ? 'struck' : '', m.back && !down ? 'back' : ''].filter(Boolean).join(' ');
     return `<article class="${cls}" data-uid="${m.uid}" aria-label="${esc(m.name)}"><div class="tb-alh" data-peek="${cardKey(m)}" tabindex="0"><span class="tb-art" aria-hidden="true">${slice(artOf(m))}</span>
       <span class="tb-alt"><b class="nm">${esc(m.name)}</b><span class="tb-kw"><b>${esc(KWN(m))}.</b> ${esc(KWT(m))}</span></span><span class="tb-dmg"><span>Damage</span><b class="num">${dmg}</b></span></div>${stamp}
@@ -2681,7 +2682,7 @@ ${roundCtl}</div>`;
     const foes = G.play.map(m => { const down = !E.left(m);
       return `<div class="adv-foe tb-al${m.boss ? ' boss' : ''}${down ? ' down' : ''}" data-uid="${m.uid}"><span class="adv-spr" data-peek="${cardKey(m)}" tabindex="0" style="--s:${m.boss ? 150 : 96}px">${artOf(m)}</span>
         <div class="adv-plate"><div class="adv-ph"><b class="adv-nm">${esc(m.name)}</b><span class="adv-dmg" title="Damage ${E.dmgOf(G, m)}" aria-label="Damage ${E.dmgOf(G, m)}">${E.dmgOf(G, m)}</span>${m.back && !down ? `<i class="adv-back">${m.back > 1 ? 'Back ×' + m.back : 'Back'}</i>` : ''}${down ? '<i class="adv-back down">Down</i>' : ''}</div><span class="adv-kw" title="${esc(KWT(m))}">${esc(KWN(m))}</span>${vThreat(m)}</div></div>`; }).join('');
-    const bases = G.play.filter(m => E.left(m) && E.canBaseline(G, m)).map(m => `<button class="btn s cy" type="button" data-a="baseline" data-u="${m.uid}" data-k="base${m.uid}" aria-label="Baseline ${esc(m.name)}: set ${E.baseCost(G, m)} more dice">Baseline ${esc(m.name)} +${E.baseCost(G, m)} <kbd>B</kbd></button>`).join('');
+    const bases = G.play.filter(m => E.left(m) && E.canBaseline(G, m)).map(m => `<button class="btn s cy" type="button" data-a="baseline" data-u="${m.uid}" data-k="base${m.uid}" aria-label="Baseline ${esc(m.name)}: roll ${E.baseCost(G, m)} more threat dice">Baseline ${esc(m.name)} +${E.baseCost(G, m)} <kbd>B</kbd></button>`).join('');
     const aloud = vAloud().replace('class="t-aloud"', 'class="t-aloud adv-omen"');
     return `<div class="tb adv ph-${G.phase}${E.MODES[G.mode].bossRow ? '' : ' quick'}">${vBar()}${vRowStrip()}${aloud}
       <section class="adv-field${G.bossOut ? ' boss' : ''}" aria-label="The fight"><div class="adv-crew" style="--n:${G.n}">${crew}</div><div class="adv-foes">${foes}</div></section>

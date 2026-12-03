@@ -97,28 +97,29 @@
     imp: 'Overclock: its agent’s Overclocked line applies.',
     druid: 'Hardened: its agent keeps working against the Rogue AI.',
     specter: 'Locked: Exfil can’t take its agent.',
-    wyrmling: 'Draw: it doesn’t tuck. Draw an item; it leaves the game.',
-    mimic: 'Draw: it doesn’t tuck. Draw an item; it leaves the game.',
+    wyrmling: 'Draw: draw an item, then this alarm leaves the game.',
+    mimic: 'Draw: draw an item, then this alarm leaves the game.',
     leech: 'Siphon: its agent takes no item slot.',
     bat: 'Overclock: its agent’s Overclocked line applies.',
     wraith: 'Overclock: its agent’s Overclocked line applies.',
     // Since 2026-11-04 every alarm has a line (sim.js MORE).
-    mailer: 'Draw: it doesn’t tuck. Draw an item; it leaves the game.',
-    hydra: 'Draw: it doesn’t tuck. Draw an item; it leaves the game.',
-    vibe: 'Draw: it doesn’t tuck. Draw an item; it leaves the game.',
-    banshee: 'Draw: it doesn’t tuck. Draw an item; it leaves the game.',
-    macro: 'Draw: it doesn’t tuck. Draw an item; it leaves the game.',
-    spray: 'Draw: it doesn’t tuck. Draw an item; it leaves the game.',
-    ogre: 'Draw: it doesn’t tuck. Draw an item; it leaves the game.',
+    mailer: 'Draw: draw an item, then this alarm leaves the game.',
+    hydra: 'Draw: draw an item, then this alarm leaves the game.',
+    vibe: 'Draw: draw an item, then this alarm leaves the game.',
+    banshee: 'Draw: draw an item, then this alarm leaves the game.',
+    macro: 'Draw: draw an item, then this alarm leaves the game.',
+    spray: 'Draw: draw an item, then this alarm leaves the game.',
+    ogre: 'Draw: draw an item, then this alarm leaves the game.',
   };
   const traitName = id => BASE[id] ? BASE[id].split(':')[0] : '';
   // One tucked alarm per agent (2026-11-03; it was two, and two upgraded the agent: that is Overclock now).
   const TUCK_CAP = 1;
-  // Baseline dice show the main number's opposite side, capped at 5 so they never land on 6 (2026-11-21; nobody doubles on a 6).
+  // Baseline dice are rolled when on point baselines (2026-12-03), like the crew's extra dice; the card prints a die to roll.
+  // Until then they showed the main number's opposite side, capped at 5 (2026-11-21): baseDie is that old face, for the sim knob only.
   const BASE_CAP = 5, baseDie = id => Math.min(BASE_CAP, 7 - numbersFor(id, 1)[0]);
   // The tuck band (2026-11-02 review): a fixed-height band on the bottom edge, in the agents' colour. Beaten with its
   // Baseline dice, the card slides under an agent until only this band shows below it; several stack, band under band.
-  const baseLine = m => BASE[m.id] ? `<div class="base"><span class="bh"><b>Baseline it</b>${Array(BASE_N).fill(pip(baseDie(m.id), 14)).join('')}</span><span class="bt">${BASE[m.id].replace(/^([^:]+):/, '<b>$1:</b>')}</span></div>` : '';
+  const baseLine = m => BASE[m.id] ? `<div class="base"><span class="bh"><b>Baseline it</b>${Array(BASE_N).fill(rolled(14)).join('')}</span><span class="bt">${BASE[m.id].replace(/^([^:]+):/, '<b>$1:</b>')}</span></div>` : '';
   function mobCard(m) {
     return `<div class="card mob">${tab}${art(SCENE.mob(m.id))}${hd(m.domain, `back on 2–${rowTop(m.persist[1])}`)}${nmRow(m.name, m.dmg)}
   <div class="kw">${kwIcon({ kw: abilityOf(m) })}<span><b>${kw[abilityOf(m)]}.</b> ${kwText[abilityOf(m)]}</span></div><div class="fl">${m.flavor}</div>
